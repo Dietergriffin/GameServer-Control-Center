@@ -2,8 +2,11 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 test('HTTP smoke: login, CSRF, local host, static UI, unauthenticated API rejection',async t=>{
  let root=fs.mkdtempSync(path.join(os.tmpdir(),'gscc-http-'));let server=net.createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));let port=server.address().port;await new Promise(r=>server.close(r));
  fs.cpSync(path.resolve(import.meta.dirname,'../src'),path.join(root,'src'),{recursive:true});fs.cpSync(path.resolve(import.meta.dirname,'../public'),path.join(root,'public'),{recursive:true});fs.mkdirSync(path.join(root,'data'));
- fs.writeFileSync(path.join(root,'data','key'),crypto.randomBytes(32));fs.writeFileSync(path.join(root,'data','config.json'),JSON.stringify({steam:path.join(root,'steam.exe'),games:path.join(root,'games'),importSat:path.join(root,'sat'),port,auth:passwordHash('test-password')}));
- let p=spawn(process.execPath,[path.join(root,'src','server.mjs')],{cwd:root,stdio:['ignore','pipe','pipe']});t.after(async()=>{if(p.exitCode===null){p.kill();await new Promise(r=>p.once('exit',r));}fs.rmSync(root,{recursive:true,force:true});});
+ fs.writeFileSync(path.join(root,'data','key'),crypto.randomBytes(32));fs.writeFileSync(path.join(root,'data','config.json'),JSON.stringify({steam:path.join(root,'steam.exe'),games:path.join(root,'games'),importSat:path.join(root,'sat'),port,auth:passwordHash('test-password')})); // Keep the child working directory outside the disposable fixture: on Windows
+ // PowerShell host scans can briefly retain their inherited working directory.
+ let p=spawn(process.execPath,[path.join(root,'src','server.mjs')],{cwd:os.tmpdir(),stdio:['ignore','pipe','pipe']});
+ let closed=new Promise(resolve=>p.once('close',resolve));
+ t.after(async()=>{if(p.exitCode===null&&p.signalCode===null)p.kill();await closed;fs.rmSync(root,{recursive:true,force:true,maxRetries:15,retryDelay:100});});
  await new Promise((ok,no)=>{const timeout=setTimeout(()=>no(Error('server timeout')),10000);p.stdout.on('data',d=>{if(String(d).includes('GSCC läuft')){clearTimeout(timeout);ok();}});p.on('exit',n=>{clearTimeout(timeout);no(Error('server exited '+n));});});
  let base='http://127.0.0.1:'+port;
  let r=await fetch(base+'/');assert.equal(r.status,200);assert.match(await r.text(),/GameServer Control Center/);
