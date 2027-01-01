@@ -8,12 +8,13 @@ GSCC ist ein eigenständiges Open-Source-Projekt für alle, die eigene Dedicated
 
 ## Download
 
-- [GSCC_Setup_V0.3.2_x64.exe](GSCC_Setup_V0.3.2_x64.exe) (Windows x64, über „Raw“ bzw. Download herunterladen)
+- **[GSCC V0.3.2 für Windows herunterladen (ZIP)](https://github.com/Dietergriffin/GameServer-Control-Center/releases/download/v0.3.2-beta/GSCC_V0.3.2_Windows.zip)** – fertiger Installer und Quellcode in einem Paket.
+- [Alle Releases](https://github.com/Dietergriffin/GameServer-Control-Center/releases)
 - [SHA-256-Prüfsumme](SHA256.txt)
 - [Vollständige Installations- und Bedienungsanleitung](README_DE.md)
 - [Build- und Testbericht](TEST_REPORT.md)
 
-Die vollständige Windows-Ausgabe mit Setup und Quellcode steht unter [GSCC_V0.3.2_Windows.zip](GSCC_V0.3.2_Windows.zip) bereit. Der Ordner GSCC_Source im Archiv enthält alle Projektdateien und Drittanbieterhinweise. Prüfe den Download in PowerShell mit `Get-FileHash .\GSCC_Setup_V0.3.2_x64.exe -Algorithm SHA256` und vergleiche ihn mit der Prüfsumme. Eine passende Prüfsumme stellt die Dateiintegrität fest, ist aber kein Nachweis einer Malwareprüfung.
+Für die Installation das fertige ZIP aus dem Release herunterladen (nicht das automatisch erzeugte GitHub-Quellcode-Archiv). Das ZIP vollständig entpacken; die Setup-EXE befindet sich darin. Der Ordner GSCC_Source im Archiv enthält alle Projektdateien und Drittanbieterhinweise. Prüfe zunächst das ZIP in PowerShell mit `Get-FileHash .\GSCC_V0.3.2_Windows.zip -Algorithm SHA256` und vergleiche es mit der Prüfsumme. Eine passende Prüfsumme stellt die Dateiintegrität fest, ist aber kein Nachweis einer Malwareprüfung.
 
 ## Was bereits enthalten ist
 
@@ -31,7 +32,7 @@ Die vollständige Windows-Ausgabe mit Setup und Quellcode steht unter [GSCC_V0.3
 ## Installation
 
 1. Windows Server 2022 mit Desktop Experience (64 Bit) verwenden. Administratorrechte, Node.js 22+, .NET Framework 4.8, WebView2 Runtime und SteamCMD sind Voraussetzungen. Fehlende Komponenten können teilweise über offizielle Anbieter bezogen werden.
-2. Setup-EXE herunterladen, Prüfsumme vergleichen, Sicherheitsprüfung durchführen.
+2. Release-ZIP herunterladen, Prüfsumme vergleichen, vollständig entpacken und Sicherheitsprüfung durchführen.
 3. Setup starten und Einrichtungsassistent ausfüllen. Standardordner: `C:\GameServerControl`. Vorhandenes SteamCMD und optional bestehende Satisfactory-Installation auswählen. Neue Gameserver liegen standardmäßig in `C:\GameServers`.
 4. Optional die Windows-Startaufgabe für 24/7-Betrieb einrichten. Nur dazu sind Windows-Anmeldedaten nötig. Das GSCC-Admin-Passwort bei der erstmaligen Einrichtung kopieren und sicher aufbewahren.
 5. GSCC über Desktop/Startmenü öffnen und anmelden. Die lokale Oberfläche ist auch unter `http://127.0.0.1:8766` erreichbar.
