@@ -1,0 +1,21 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import crypto from 'node:crypto';import {Readable} from 'node:stream';import {ProviderCredentials} from '../src/provider-credentials.mjs';import {MinecraftPrep} from '../src/minecraft-prepare.mjs';import {testCurseForge} from '../src/curseforge.mjs';
+function root(t){const r=fs.mkdtempSync(path.join(os.tmpdir(),'gscc-providers-'));fs.mkdirSync(path.join(r,'data'));fs.writeFileSync(path.join(r,'data','key'),crypto.randomBytes(32));t.after(()=>fs.rmSync(r,{recursive:true,force:true}));return r;}
+test('credentials are encrypted locally, status never exposes key, persists across restart and can be removed',async t=>{
+ let r=root(t),p=new ProviderCredentials(r,{});assert.deepEqual(p.status(),{configured:false,source:'none',damaged:false});let key='mock_very_secret_key123';let checked=false;
+ let status=await p.save(key,async k=>{assert.equal(k,key);checked=true;});assert.ok(checked);assert.ok(status.configured);assert.equal(status.source,'local');assert.ok(!JSON.stringify(status).includes(key));
+ let contents=fs.readFileSync(p.file,'utf8');assert.ok(!contents.includes(key));let q=new ProviderCredentials(r,{});assert.equal(q.key(),key);assert.equal(q.remove().configured,false);assert.ok(!fs.existsSync(p.file));
+});
+test('failed validation never overwrites existing key; environment fallback remains explicit',async t=>{
+ let p=new ProviderCredentials(root(t),{GSCC_CURSEFORGE_API_KEY:'environment_key'});assert.equal(p.status().source,'environment');await p.save('valid_key_secret',async()=>{});
+ await assert.rejects(p.save('rejected_key_secret',async()=>{throw Error('rejected');}),/rejected/);assert.equal(p.key(),'valid_key_secret');await assert.rejects(p.save('bad\nkey',async()=>{}),/ungültig/);assert.equal(p.remove().source,'environment');
+});
+test('CurseForge key validation uses fixed official endpoint and never returns secret',async()=>{
+ const key='mock_secret';let result=await testCurseForge(key,async(url,o)=>{assert.equal(url,'https://api.curseforge.com/v1/games/432');assert.equal(o.headers['x-api-key'],key);assert.equal(o.redirect,'error');return {ok:true,json:async()=>({data:{id:432}})};});assert.deepEqual(result,{connected:true});await assert.rejects(testCurseForge(key,async()=>({ok:false,status:403})),/lehnt/);
+});
+const zip=Buffer.from('UEsDBBQAAAAIANqLIV6lXGmYKAAAACYAAAATAAAAbW9kcmludGguaW5kZXguanNvbqtWSk/MTVWyUsrNzEtNLkpMK1HSUUrLL8pNLAlLLSrOzM9TsjKsBQBQSwMEFAAAAAgA2oshXkfd3HkEAAAAAgAAACAAAABzZXJ2ZXItb3ZlcnJpZGVzL2NvbmZpZy90ZXN0LnR4dMvPBgBQSwECFAMUAAAACADaiyFepVxpmCgAAAAmAAAAEwAAAAAAAAAAAAAAgAEAAAAAbW9kcmludGguaW5kZXguanNvblBLAQIUAxQAAAAIANqLIV5H3dx5BAAAAAIAAAAgAAAAAAAAAAAAAACAAVkAAABzZXJ2ZXItb3ZlcnJpZGVzL2NvbmZpZy90ZXN0LnR4dFBLBQYAAAAAAgACAI8AAACbAAAAAAA=','base64');
+test('manual ZIP import stores untouched bytes in isolated directory, records hash, does not extract or update',async t=>{
+ let r=root(t),p=new MinecraftPrep(r,{});let result=await p.importArchive(Readable.from([zip]),{name:'example-server.zip',size:zip.length,confirmed:true});assert.ok(result.imported);assert.equal(result.checksum,crypto.createHash('sha256').update(zip).digest('hex'));assert.deepEqual(fs.readFileSync(path.join(result.dir,'serverpack.zip')),zip);assert.deepEqual(fs.readdirSync(result.dir).sort(),['GSCC-Paketinfo.json','serverpack.zip']);assert.equal(p.items[0].provider,'manual');await p.checkUpdates(true);assert.equal(p.items[0].update,undefined);assert.equal(p.job.status,'ready');assert.ok(!fs.existsSync(p.lock));
+});
+test('manual import refuses deceptive names, unconfirmed, fake ZIP and oversize; no active lock remains',async t=>{
+ let p=new MinecraftPrep(root(t),{});for(let name of ['../test.zip','a.exe','a/b.zip'])await assert.rejects(p.importArchive(Readable.from([zip]),{name,size:zip.length,confirmed:true}),/ZIP/);await assert.rejects(p.importArchive(Readable.from([zip]),{name:'a.zip',size:zip.length,confirmed:false}),/bestätigen/);await assert.rejects(p.importArchive(Readable.from([zip]),{name:'a.zip',size:3*1024**3,confirmed:true}),/2 GB/);await assert.rejects(p.importArchive(Readable.from([Buffer.alloc(32)]),{name:'fake.zip',size:32,confirmed:true}),/ZIP/);assert.equal(p.items.length,0);assert.ok(!fs.existsSync(p.lock));
+});

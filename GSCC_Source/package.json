@@ -1,0 +1,17 @@
+{
+  "name": "gameserver-control-center",
+  "version": "0.3.2",
+  "private": true,
+  "type": "module",
+  "description": "Windows gameserver management and modpack preparation",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "setup": "node src/setup.mjs",
+    "test": "node --test",
+    "check": "node --check src/server.mjs && node --check public/app.js"
+  },
+  "license": "MIT"
+}
